@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Generated projects with `stack-smashing-protection` pass clippy on current nightly, which renamed `clippy::large_stack_frames` to `clippy::large_unopt_stack_frames`
+
 ### Removed
 
 ## [2.0.0] - 2026-10-23

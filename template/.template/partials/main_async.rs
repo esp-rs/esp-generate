@@ -5,6 +5,10 @@
     reason = "mem::forget is generally not safe to do with esp_hal types, especially those \
     holding buffers for the duration of a data transfer."
 )]
+#![allow(
+    renamed_and_removed_lints,
+    reason = "nightly clippy renamed `large_stack_frames` to `large_unopt_stack_frames`; the old name works on both"
+)]
 #![deny(clippy::large_stack_frames)]
 
 use esp_hal::clock::CpuClock;

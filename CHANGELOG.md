@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Generated projects with `stack-smashing-protection` pass clippy on current nightly, which renamed `clippy::large_stack_frames` to `clippy::large_unopt_stack_frames`
+- Generated projects set `test = false` and `bench = false` on the `[lib]` and `[[bin]]` targets regardless of `embedded-test`, so IDEs checking all targets no longer fail with "can't find crate for `test`" (#380)
 
 ### Removed
 

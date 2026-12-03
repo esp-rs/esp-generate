@@ -136,6 +136,17 @@ fn check(
             bail!("Failed to execute cargo check subcommand")
         }
 
+        // IDEs without our editor config check every target, including test and bench ones:
+        let output = Command::new("cargo")
+            .args(["check", "--all-targets"])
+            .env_remove("RUSTUP_TOOLCHAIN")
+            .current_dir(project_path.join(PROJECT_NAME))
+            .output()?;
+        if !output.status.success() {
+            eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+            bail!("Failed to execute cargo check --all-targets subcommand")
+        }
+
         // Ensure that the generated test project builds also:
         if options.iter().any(|o| o == "embedded-test") {
             let output = Command::new("cargo")

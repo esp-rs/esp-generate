@@ -51,7 +51,7 @@ pub fn parse_lenient(s: &str) -> Option<Version> {
 /// (`contract::release` is borrowed only as a `const` constructor —
 /// `Version::new` is not `const`. These are host-tool versions, and the
 /// leniency/strictness split described on [`parse_lenient`] still applies.)
-const ESPFLASH_MIN: Version = contract::release(3, 3, 0);
+const ESPFLASH_MIN: Version = contract::release(4, 7, 0);
 const PROBE_RS_MIN: Version = contract::release(0, 31, 0);
 const ESP_CONFIG_MIN: Version = contract::release(0, 5, 0);
 
@@ -580,7 +580,7 @@ espflash 1.7.0"#;
             "
 Checking installed versions
 🆗 Rust (nightly): 1.88.0
-🆗 espflash: 3.3.0
+🆗 espflash: 4.7.0
 🆗 probe-rs: 0.31.0
 🆗 esp-config: 0.5.0
 "
@@ -609,7 +609,7 @@ Checking installed versions
             "
 Checking installed versions
 🆗 Rust (nightly): 1.88.0
-🆗 espflash: 3.3.0
+🆗 espflash: 4.7.0
 💡 probe-rs (not found - see https://probe.rs/docs/getting-started/installation/ for how to install (suggested))
 🆗 esp-config: 0.5.0
 "

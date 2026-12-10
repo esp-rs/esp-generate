@@ -2,7 +2,7 @@
 name = "{{ project_name }}"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 
 [[bin]]
 name = "{{ project_name }}"
@@ -21,9 +21,9 @@ harness = false
 #%endif
 
 [dependencies]
-esp-hal = { version = "~1.2.2", features = [
+esp-hal = { version = "~1.3.0", features = [
     "{{ chip.name }}",
-    #%if option("unstable-hal")
+    #%if option("unstable-hal") || (!option("probe-rs") && (group_selected("log-frontend") || option("esp-backtrace")))
     "unstable",
     #%endif
     #%if option("defmt")
@@ -35,7 +35,7 @@ esp-hal = { version = "~1.2.2", features = [
 ] }
 
 #%if option("embassy") || option("wifi") || option("ble-trouble")
-esp-rtos = { version = "0.4.0", features = [
+esp-rtos = { version = "0.5.0", features = [
     #%if option("wifi") || option("ble-trouble")
     "esp-radio",
     #%endif
@@ -55,7 +55,7 @@ esp-rtos = { version = "0.4.0", features = [
 ]}
 #%endif
 
-esp-bootloader-esp-idf = { version = "0.6.0", features = [
+esp-bootloader-esp-idf = { version = "0.7.0", features = [
     #%if option("defmt")
     #+    "defmt",
     #%endif
@@ -70,33 +70,30 @@ esp-bootloader-esp-idf = { version = "0.6.0", features = [
 log = "0.4.27"
 #%endif
 
-#%if group_selected("log-frontend") || group_selected("panic-handler") || option("probe-rs")
 #%if option("probe-rs")
 #%if option("defmt")
 rtt-target = { version = "0.6.2", features = ["defmt"] }
 #%else
 #+rtt-target = "0.6.2"
 #%endif defmt
-#%else
-esp-println = { version = "0.18.0", features = [
+#%else if group_selected("log-frontend") || option("esp-backtrace")
+esp-log = { version = "0.1.0", features = [
     "{{ chip.name }}",
     #%if option("defmt")
-    #+    "defmt-espflash",
-    #%endif
-    #%if option("log")
+    #+    "defmt",
+    #%else
     "log-04",
     #%endif
 ] }
 #%endif probe-rs
-#%endif log-frontend || panic-handler || probe-rs
 #%if option("esp-backtrace")
-esp-backtrace = { version = "0.20.0", features = [
+esp-backtrace = { version = "0.21.0", features = [
     "{{ chip.name }}",
     "panic-handler",
     #%if option("defmt")
     #+    "defmt",
     #%else
-    "println",
+    "log-04",
     #%endif
 ] }
 #%else if option("panic-rtt-target")
@@ -108,9 +105,9 @@ panic-rtt-target = "0.2.0"
 #%endif esp-backtrace
 #%if option("alloc")
 #%if option("defmt")
-#+esp-alloc = { version = "0.11.0", features = ["{{ chip.name }}", "defmt"] }
+#+esp-alloc = { version = "0.12.0", features = ["{{ chip.name }}", "defmt"] }
 #%else
-esp-alloc = { version = "0.11.0", features = ["{{ chip.name }}"] }
+esp-alloc = { version = "0.12.0", features = ["{{ chip.name }}"] }
 #%endif defmt
 #%endif alloc
 #%if option("wifi") || option("ble-trouble")
@@ -161,7 +158,7 @@ smoltcp = { version = "0.14.0", default-features = false, features = [
     #%endif
 ] }
 #%endif wifi
-esp-radio = { version = "1.0.0-beta.1", features = [
+esp-radio = { version = "1.0.0-rc.0", features = [
     "{{ chip.name }}",
     #%if option("wifi")
     "wifi",
@@ -184,8 +181,18 @@ esp-radio = { version = "1.0.0-beta.1", features = [
     #%endif
 ] }
 #%if option("ble-trouble")
-#+trouble-host = { version = "0.7.0", features = ["gatt"] }
-#+bt-hci = "0.9.0"
+trouble-host = { version = "0.8.0", features = [
+    "default-packet-pool-mtu-255",
+    "derive",
+    "gatt",
+    "scan",
+    #%if option("defmt")
+    #+    "defmt",
+    #%endif
+    #%if option("log")
+    "log",
+    #%endif
+] }
 #%endif
 #%endif wifi || ble-trouble
 #%if option("embassy")

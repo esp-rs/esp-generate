@@ -12,8 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated the template for esp-hal 1.3.0: `esp-hal` ~1.3.0, `esp-rtos` 0.5.0, `esp-radio` 1.0.0-rc.0, `esp-bootloader-esp-idf` 0.7.0, `esp-backtrace` 0.21.0, `esp-alloc` 0.12.0 and `trouble-host` 0.8.0. `esp_rtos::start` no longer takes a software interrupt, and `bt-hci` is no longer a direct dependency
+- Generated projects log through `esp-log` instead of `esp-println`, on USB-Serial-JTAG where the chip has it and on UART0 otherwise. `esp-backtrace` now reports panics through it, so selecting `esp-backtrace` without `probe-rs` enables the `unstable` feature of `esp-hal`
+- The heap size comes from `esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE` instead of a size baked in at generation time
+- Bump the MSRV of generated projects to 1.100
+
 ### Fixed
 
+- On the ESP32-P4, `probe-rs` projects place the RTT control block and buffers in uncached memory, so the debugger can read them
 - Generated projects with `stack-smashing-protection` pass clippy on current nightly, which renamed `clippy::large_stack_frames` to `clippy::large_unopt_stack_frames`
 - Generated projects set `test = false` and `bench = false` on the `[lib]` and `[[bin]]` targets regardless of `embedded-test`, so IDEs checking all targets no longer fail with "can't find crate for `test`" (#380)
 

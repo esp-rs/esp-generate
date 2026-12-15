@@ -21,6 +21,10 @@ const SKIPPED_GROUPS_FULL: &[&str] = &["module"];
 /// is worth testing against each.
 const CROSSED_GROUPS: &[&str] = &["base-template"];
 
+/// Library crates published alongside `esp-generate`, each tagged
+/// `<crate>-v<version>` on release. The workspace directory is the crate name.
+const TEMPLATE_CRATES: &[&str] = &["esp-template-sdk", "esp-template-plugin-chip"];
+
 #[derive(Debug, Parser)]
 struct Cli {
     #[command(subcommand)]
@@ -44,6 +48,9 @@ enum Commands {
         #[arg(short, long)]
         dry_run: bool,
     },
+    /// Ensure that every template crate changed since its last release tag has
+    /// a new version, so a release cannot skip publishing it
+    CheckCrateVersions,
 }
 
 fn main() -> Result<()> {
@@ -63,7 +70,76 @@ fn main() -> Result<()> {
             build,
             dry_run,
         } => check(&workspace, &chip, all_combinations, build, dry_run),
+        Commands::CheckCrateVersions => check_crate_versions(&workspace),
     }
+}
+
+// ----------------------------------------------------------------------------
+// CHECK CRATE VERSIONS
+
+fn check_crate_versions(workspace: &Path) -> Result<()> {
+    let mut unbumped = Vec::new();
+    for krate in TEMPLATE_CRATES {
+        // Without the release tags every version would look unreleased
+        if git(workspace, &["tag", "--list", &format!("{krate}-v*")])?.is_empty() {
+            bail!("No `{krate}-v*` release tags found; fetch the tags (`git fetch --tags`)");
+        }
+
+        let version = crate_version(workspace, krate)?;
+        let tag = format!("{krate}-v{version}");
+        if git(workspace, &["tag", "--list", &tag])?.is_empty() {
+            info!("{krate} {version}: unreleased, will be published");
+            continue;
+        }
+
+        // Compares the working tree, so local uncommitted changes count too
+        let changed = git(workspace, &["diff", "--name-only", &tag, "--", krate])?;
+        if changed.is_empty() {
+            info!("{krate} {version}: unchanged since {tag}");
+        } else {
+            log::error!("{krate} {version}: changed since {tag}:\n{changed}");
+            unbumped.push(*krate);
+        }
+    }
+
+    if !unbumped.is_empty() {
+        bail!(
+            "Bump the version of {}; releasing would skip publishing the changes",
+            unbumped.join(", ")
+        );
+    }
+    Ok(())
+}
+
+/// The version of a workspace package, from `cargo pkgid`
+/// (`path+file:///…/<crate>#<version>`).
+fn crate_version(workspace: &Path, krate: &str) -> Result<String> {
+    let output = Command::new("cargo")
+        .args(["pkgid", "-p", krate])
+        .current_dir(workspace)
+        .output()?;
+    if !output.status.success() {
+        eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+        bail!("Failed to execute cargo pkgid -p {krate}");
+    }
+    let pkgid = String::from_utf8(output.stdout)?;
+    match pkgid.trim().rsplit_once('#') {
+        Some((_, version)) => Ok(version.to_string()),
+        None => bail!("Unexpected `cargo pkgid` output for {krate}: {pkgid}"),
+    }
+}
+
+/// Runs git in the workspace and returns its trimmed stdout.
+fn git(workspace: &Path, args: &[&str]) -> Result<String> {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(workspace)
+        .output()?;
+    if !output.status.success() {
+        eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+        bail!("Failed to execute git {}", args.join(" "));
+    }
+    Ok(String::from_utf8(output.stdout)?.trim().to_string())
 }
 
 // ----------------------------------------------------------------------------

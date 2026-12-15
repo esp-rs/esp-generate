@@ -118,6 +118,29 @@ jobs:
         run: cargo clippy --workspace -- -D warnings
 
   # --------------------------------------------------------------------------
+  # Release preparation
+
+  crate-versions:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the release tags
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Template crates change without version bumps between releases; only a
+      # new esp-generate version must bump them
+      - name: Check template crate versions
+        run: |
+          version=$(cargo pkgid -p esp-generate | sed 's/.*#//')
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "esp-generate $version is already released, skipping"
+          else
+            cargo xtask check-crate-versions
+          fi
+
+  # --------------------------------------------------------------------------
   # MSRV
 
   msrv:

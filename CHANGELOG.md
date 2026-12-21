@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The minimum required espflash version is now 4.7.0, the first release that bundles a bootloader for `--flash-mode qio` (#385)
 - Updated the template for esp-hal 1.3.0: `esp-hal` ~1.3.0, `esp-rtos` 0.5.0, `esp-radio` 1.0.0-rc.0, `esp-bootloader-esp-idf` 0.7.0, `esp-backtrace` 0.21.0, `esp-alloc` 0.12.0 and `trouble-host` 0.8.0. `esp_rtos::start` no longer takes a software interrupt, and `bt-hci` is no longer a direct dependency
 - Generated projects log through `esp-log` instead of `esp-println`, on USB-Serial-JTAG where the chip has it and on UART0 otherwise. `esp-backtrace` now reports panics through it, so selecting `esp-backtrace` without `probe-rs` enables the `unstable` feature of `esp-hal`
 - The heap size comes from `esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE` instead of a size baked in at generation time

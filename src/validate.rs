@@ -188,7 +188,7 @@ fn check_one(
     let steps = loaded.manifest.steps();
     render::format_project(&steps, &project)?;
 
-    cargo(&project, &["check"])?;
+    cargo(&project, &["check", "--all-targets"])?;
     if selected.iter().any(|o| o == "embedded-test") {
         cargo(&project, &["test", "--no-run"])?;
     }

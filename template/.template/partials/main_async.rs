@@ -16,9 +16,6 @@ use esp_hal::timer::timg::TimerGroup;
 
 //%if option("ble-trouble")
 use esp_radio::ble::controller::BleConnector;
-//%endif
-//%if option("ble-trouble")
-use bt_hci::controller::ExternalController;
 use trouble_host::prelude::*;
 //%endif
 
@@ -26,9 +23,6 @@ use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
 
 //%if option("defmt")
-//%if !option("probe-rs")
-//+use esp_println as _;
-//%endif
 //+use defmt::info;
 //%if !group_selected("panic-handler")
 //+use defmt::error;
@@ -73,7 +67,7 @@ extern crate alloc;
 
 //%if option("ble-trouble")
 const CONNECTIONS_MAX: usize = 1;
-const L2CAP_CHANNELS_MAX: usize = 1;
+const L2CAP_CHANNELS_MAX: usize = 2; // Signal + ATT
 //%endif
 
 // This creates a default app-descriptor required by the esp-idf bootloader.
@@ -90,22 +84,52 @@ async fn main(spawner: Spawner) -> ! {
     // generator parameters: {{ generate_parameters }}
 
     //%if option("probe-rs")
+    //%if chip.name == "esp32p4"
+    // The debugger reads RTT from physical memory, past the CPU cache, so the control block and
+    // the buffers must be in uncached memory.
+    //+    let channels = rtt_target::rtt_init! {
+    //+        up: {
+    //+            0: {
+    //+                size: 1024,
     //%if option("defmt")
+    //+                name: "defmt",
+    //%else
+    //+                name: "Terminal",
+    //%endif
+    //+                section: ".uncached.data",
+    //+            }
+    //+        }
+    //+        section_cb: ".uncached.data"
+    //+    };
+    //%if option("defmt")
+    //+    rtt_target::set_defmt_channel(channels.up.0);
+    //%else
+    //+    rtt_target::set_print_channel(channels.up.0);
+    //%endif
+    //%else if option("defmt")
     rtt_target::rtt_init_defmt!();
     //%else
     rtt_target::rtt_init_print!();
     //%endif
-    //%else if option("log")
-    esp_println::logger::init_logger_from_env();
     //%endif
 
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let peripherals = esp_hal::init(config);
 
+    //%if !option("probe-rs") && (group_selected("log-frontend") || option("esp-backtrace"))
+    //%if chip.soc_has_usb_device
+    // Logs on USB-Serial-JTAG. `esp_log::init_uart!` logs on UART0 instead.
+    esp_log::init_usb!(peripherals);
+    //%else
+    //+    // Logs on UART0's default TX pin.
+    //+    esp_log::init_uart!(peripherals);
+    //%endif
+    //%endif
+
     {{ reserved_gpio_code }}
 
     //%if option("alloc")
-    esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: {{ str(chip.dram2_uninit_size) }});
+    esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE);
     //%if option("wifi") && option("ble-trouble")
     // COEX needs more RAM - so we've added some more
     esp_alloc::heap_allocator!(size: 64 * 1024);
@@ -113,7 +137,7 @@ async fn main(spawner: Spawner) -> ! {
     //%endif alloc
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     //%if option("defmt") || option("log")
     info!("Embassy initialized!");
@@ -131,7 +155,7 @@ async fn main(spawner: Spawner) -> ! {
     // find more examples https://github.com/embassy-rs/trouble/tree/main/examples/esp32
     let transport = BleConnector::new(peripherals.BT, Default::default()).unwrap();
     let ble_controller = ExternalController::<_, 1>::new(transport);
-    let mut resources: HostResources<_, DefaultPacketPool, CONNECTIONS_MAX, L2CAP_CHANNELS_MAX> =
+    let mut resources: HostResources<DefaultPacketPool, CONNECTIONS_MAX, L2CAP_CHANNELS_MAX> =
         HostResources::new();
     let _stack = trouble_host::new(ble_controller, &mut resources).build();
     //%endif

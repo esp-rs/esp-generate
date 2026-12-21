@@ -80,10 +80,10 @@ fn linker_be_nice() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() > 1 {
         let kind = &args[1];
-        let what = &args[2];
+        let what = args.get(2).map(String::as_str).unwrap_or_default();
 
         match kind.as_str() {
-            "undefined-symbol" => match what.as_str() {
+            "undefined-symbol" => match what {
                 what if what.starts_with("_defmt_") => {
                     eprintln!();
                     eprintln!(

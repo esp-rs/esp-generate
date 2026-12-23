@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A relative `--output-path` no longer hides the parents of the current directory, so a project generated inside a git repository does not get its own one, and the `.cargo/config.toml` warning is shown. Linked worktrees and submodules now count as git repositories too (#392)
+
 ### Removed
 
 ## [2.1.0] - 2026-12-21

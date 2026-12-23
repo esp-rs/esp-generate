@@ -1031,7 +1031,9 @@ fn main() -> Result<()> {
 
     // The checks of the parent directories need the resolved path: a relative
     // one ends at the current directory.
-    let resolved_project_dir = fs::canonicalize(path)?.join(&name);
+    let resolved_project_dir = fs::canonicalize(path)
+        .unwrap_or_else(|_| path.clone())
+        .join(&name);
 
     if loaded.manifest.is_cargo_project()
         && check::offensive_cargo_config_check(&resolved_project_dir)

@@ -1029,7 +1029,13 @@ fn main() -> Result<()> {
 
     let project_dir = path.join(&name);
 
-    if loaded.manifest.is_cargo_project() && check::offensive_cargo_config_check(&project_dir) {
+    // The checks of the parent directories need the resolved path: a relative
+    // one ends at the current directory.
+    let resolved_project_dir = fs::canonicalize(path)?.join(&name);
+
+    if loaded.manifest.is_cargo_project()
+        && check::offensive_cargo_config_check(&resolved_project_dir)
+    {
         println!(
             "⚠️ `.cargo/config.toml` files found in parent directories - this can cause undesired behavior. See https://doc.rust-lang.org/cargo/reference/config.html#hierarchical-structure"
         );
@@ -1047,7 +1053,7 @@ fn main() -> Result<()> {
     render::format_project(&steps, &project_dir)?;
 
     if steps.git_init {
-        if should_initialize_git_repo(&project_dir) {
+        if should_initialize_git_repo(&resolved_project_dir) {
             // Run git init:
             Command::new("git")
                 .arg("init")
@@ -1251,8 +1257,9 @@ fn process_options(loaded: &Loaded, template: &Template, args: &Args) -> Result<
 
 fn should_initialize_git_repo(mut path: &Path) -> bool {
     loop {
-        let dotgit_path = path.join(".git");
-        if dotgit_path.exists() && dotgit_path.is_dir() {
+        // `.git` is a directory in a normal clone, and a file in a linked worktree
+        // or a submodule.
+        if path.join(".git").exists() {
             return false;
         }
 
